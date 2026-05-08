@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Supply Chain Intelligence — Databricks</title>
+  <link rel="stylesheet" href="/static/css/styles.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body class="dark">
+
+<!-- ── Navigation ─────────────────────────────────────────────────────────── -->
+<nav class="nav" id="main-nav">
+  <div class="nav-brand">
+    <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" width="26" height="26">
+      <rect width="48" height="48" rx="10" fill="#1A0500"/>
+      <path d="M24 8L8 17v8l16 9 16-9v-8L24 8z" fill="#FF3621"/>
+      <path d="M8 25v8l16 9 16-9v-8l-16 9-16-9z" fill="#FF6B35" opacity="0.8"/>
+    </svg>
+    <span class="nav-brand-name">Supply Chain Intelligence</span>
+    <span class="nav-brand-sub">Powered by Databricks</span>
+  </div>
+
+  <button class="nav-tab active" data-tab="ibp"       onclick="switchTab('ibp')">Integrated Business Planning</button>
+  <button class="nav-tab"        data-tab="inventory"  onclick="switchTab('inventory')">Inventory &amp; Logistics</button>
+  <button class="nav-tab"        data-tab="demand"     onclick="switchTab('demand')">Demand Forecasting <span class="ai-pip"></span></button>
+  <button class="nav-tab"        data-tab="orders"     onclick="switchTab('orders')">Order Processing</button>
+  <button class="nav-tab"        data-tab="ai"         onclick="switchTab('ai')">
+    Ask AI <span class="ai-pip"></span>
+  </button>
+
+  <!-- ERP Toggle -->
+  <div class="erp-toggle" id="erp-toggle">
+    <button class="erp-opt active" id="erp-sap"    onclick="setErp('sap')">SAP</button>
+    <button class="erp-opt"        id="erp-oracle"  onclick="setErp('oracle')">Oracle</button>
+  </div>
+
+  <!-- Actions Taken -->
+  <button class="nav-agent-btn" id="nav-agent-btn" onclick="openAgentPanel()">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 2C12 7.8 7.8 12 2 12C7.8 12 12 16.2 12 22C12 16.2 16.2 12 22 12C16.2 12 12 7.8 12 2Z"/>
+    </svg>
+    Actions Taken
+  </button>
+</nav>
+
+<!-- ── Talk Track FAB ────────────────────────────────────────────────────── -->
+<button class="talk-fab" id="talk-fab" onclick="openTalkTrack()" title="60-second talk track" tabindex="-1">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+  </svg>
+  <span>Talk Track</span>
+</button>
+
+<!-- ── Global KPI strip ───────────────────────────────────────────────────── -->
+<div class="global-kpi-strip" id="global-kpi-strip">
+  <div class="gkpi">
+    <div class="gkpi-label">Plan Attainment</div>
+    <div class="gkpi-val" id="gkpi-plan"><span class="spinner sm"></span></div>
+    <div class="gkpi-sub">vs 95% target</div>
+  </div>
+  <div class="gkpi-div"></div>
+  <div class="gkpi">
+    <div class="gkpi-label">Inventory Turns</div>
+    <div class="gkpi-val" id="gkpi-turns"><span class="spinner sm"></span></div>
+    <div class="gkpi-sub">annual rate</div>
+  </div>
+  <div class="gkpi-div"></div>
+  <div class="gkpi">
+    <div class="gkpi-label">Forecast MAPE</div>
+    <div class="gkpi-val" id="gkpi-mape"><span class="spinner sm"></span></div>
+    <div class="gkpi-sub">target &lt;10%</div>
+  </div>
+  <div class="gkpi-div"></div>
+  <div class="gkpi">
+    <div class="gkpi-label">Order Automation</div>
+    <div class="gkpi-val" id="gkpi-auto"><span class="spinner sm"></span></div>
+    <div class="gkpi-sub">of total PO volume</div>
+  </div>
+  <div class="gkpi-div"></div>
+  <div class="gkpi">
+    <div class="gkpi-label">On-Time Delivery</div>
+    <div class="gkpi-val" id="gkpi-otd"><span class="spinner sm"></span></div>
+    <div class="gkpi-sub">supplier OTD</div>
+  </div>
+  <div class="gkpi-div"></div>
+  <div class="gkpi">
+    <div class="gkpi-label">Fill Rate</div>
+    <div class="gkpi-val" id="gkpi-fill"><span class="spinner sm"></span></div>
+    <div class="gkpi-sub">customer orders</div>
+  </div>
+</div>
+
+<!-- ── Main Content ───────────────────────────────────────────────────────── -->
+<div class="main-content" id="main-content">
+
+  <!-- ─── IBP Tab ──────────────────────────────────────────────────────────── -->
+  <div id="tab-ibp" class="tab-panel">
+
+    <div class="tab-kpi-row" id="ibp-kpis">
+      <div class="kpi-card" id="ibp-k1"><div class="kpi-label">Plan Attainment</div><div class="kpi-val spinner-wrap"><span class="spinner sm"></span></div><div class="kpi-sub">vs 95% target</div></div>
+      <div class="kpi-card" id="ibp-k2"><div class="kpi-label">Forecast Accuracy</div><div class="kpi-val spinner-wrap"><span class="spinner sm"></span></div><div class="kpi-sub">statistical</div></div>
+      <div class="kpi-card" id="ibp-k3"><div class="kpi-label">Consensus Rate</div><div class="kpi-val spinner-wrap"><span class="spinner sm"></span></div><div class="kpi-sub">BU agreement</div></div>
+      <div class="kpi-card" id="ibp-k4"><div class="kpi-label">S&amp;OP Cycle Days</div><div class="kpi-val spinner-wrap"><span class="spinner sm"></span></div><div class="kpi-sub">end-to-end</div></div>
+    </div>
+
+    <!-- S&OP Pipeline -->
+    <div class="sop-pipeline-card card">
+      <div class="card-header">
+        <div class="card-title">S&amp;OP Pipeline — May 2025 Cycle</div>
+        <div class="card-badge in-progress">In Progress</div>
+      </div>
+      <div class="sop-stages" id="sop-stages">
+        <div class="sop-loading"><span class="spinner sm"></span></div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <!-- Consensus vs Financial vs Capacity -->
+      <div class="card chart-card">
+        <div class="card-header">
+          <div class="card-title">Consensus vs Financial Plan vs Capacity</div>
+          <div class="card-sub">18-month rolling · $M revenue</div>
+        </div>
+        <div class="chart-wrap"><canvas id="ibp-plan-chart"></canvas></div>
+      </div>
+
+      <!-- BU Attainment -->
+      <div class="card chart-card">
+        <div class="card-header">
+          <div class="card-title">Plan Attainment by Business Unit</div>
+          <div class="card-sub">vs BU-level target %</div>
+        </div>
+        <div class="chart-wrap"><canvas id="ibp-bu-chart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Risk Register -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Risk Register</div>
+        <div class="card-sub">Items requiring S&amp;OP resolution</div>
+      </div>
+      <table class="data-table" id="ibp-risk-table">
+        <thead><tr><th>Risk Item</th><th>Impact</th><th>Value at Risk</th><th>Owner</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+  </div><!-- /ibp -->
+
+  <!-- ─── Inventory Tab ────────────────────────────────────────────────────── -->
+  <div id="tab-inventory" class="tab-panel hidden">
+
+    <div class="tab-kpi-row">
+      <div class="kpi-card" id="inv-k1"><div class="kpi-label">Inventory Turns</div><div class="kpi-val spinner-wrap"><span class="spinner sm"></span></div><div class="kpi-sub">annual rate</div></div>
+      <div class="kpi-card" id="inv-k2"><div class="kpi-label">Days on Hand</div><div class="kpi-val spinner-wrap"><span class="spinner sm"></span></div><div class="kpi-sub">average across DCs</div></div>
+      <div class="kpi-card" id="inv-k3"><div class="kpi-label">Fill Rate</div><div class="kpi-val spinner-wrap"><span class="spinner sm"></span></div><div class="kpi-sub">customer orders</div></div>
+      <div class="kpi-card inv-alert" id="inv-k4"><div class="kpi-label">Excess Inventory</div><div class="kpi-val spinner-wrap"><span class="spinner sm"></span></div><div class="kpi-sub">$M value at risk</div></div>
+    </div>
+
+    <div class="two-col">
+      <!-- SKU Health Donut -->
+      <div class="card chart-card">
+        <div class="card-header">
+          <div class="card-title">SKU Health — 6,247 Active SKUs</div>
+          <div class="card-sub">by inventory position</div>
+        </div>
+        <div class="chart-wrap donut-wrap">
+          <canvas id="inv-health-chart"></canvas>
+          <div class="donut-center" id="inv-donut-center">
+            <div class="donut-num">6,247</div>
+            <div class="donut-label">Total SKUs</div>
+          </div>
+        </div>
+        <div class="legend-row" id="inv-health-legend"></div>
+      </div>
+
+      <!-- Warehouse Utilization -->
+      <div class="card chart-card">
+        <div class="card-header">
+          <div class="card-title">Warehouse Utilization by DC</div>
+          <div class="card-sub">% capacity used · Days of Supply</div>
+        </div>
+        <div class="chart-wrap"><canvas id="inv-warehouse-chart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Category DOS -->
+    <div class="two-col">
+      <div class="card chart-card">
+        <div class="card-header">
+          <div class="card-title">Days of Supply by Category</div>
+          <div class="card-sub">shaded band = optimal range</div>
+        </div>
+        <div class="chart-wrap"><canvas id="inv-dos-chart"></canvas></div>
+      </div>
+
+      <!-- Inventory Alerts -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Inventory Alerts</div>
+          <div class="card-sub">Stockouts · Excess · At-Risk</div>
+        </div>
+        <div class="inv-alerts-list" id="inv-alerts-list">
+          <div class="spinner-wrap"><span class="spinner sm"></span></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /inventory -->
+
+  <!-- ─── Demand Tab ───────────────────────────────────────────────────────── -->
+  <div id="tab-demand" class="tab-panel hidden">
+
+    <div class="tab-kpi-row">
+      <div class="kpi-card" id="dem-k1"><div class="kpi-label">Overall MAPE</div><div class="kpi-val spinner-wrap"><span class="spinner sm"></span></div><div class="kpi-sub">target &lt;10%</div></div>
+      <div class="kpi-card" id="dem-k2"><div class="kpi-label">Forecast Bias</div><div class="kpi-val spinner-wrap"><span class="spinner sm"></span></div><div class="kpi-sub">negative = under-forecast</div></div>
+      <div class="kpi-card" id="dem-k3"><div class="kpi-label">Forecast Value Add</div><div class="kpi-val spinner-wrap"><span class="spinner sm"></span></div><div class="kpi-sub">vs naïve model</div></div>
+      <div class="kpi-card" id="dem-k4"><div class="kpi-label">SKUs Forecast</div><div class="kpi-val spinner-wrap"><span class="spinner sm"></span></div><div class="kpi-sub">active items</div></div>
+    </div>
+
+    <div class="two-col">
+      <!-- Forecast vs Actual -->
+      <div class="card chart-card">
+        <div class="card-header">
+          <div class="card-title">Forecast vs Actual — 12 Months</div>
+          <div class="card-sub">units · all SKUs</div>
+        </div>
+        <div class="chart-wrap"><canvas id="dem-fa-chart"></canvas></div>
+      </div>
+
+      <!-- MAPE by Category -->
+      <div class="card chart-card">
+        <div class="card-header">
+          <div class="card-title">MAPE by Category</div>
+          <div class="card-sub">% · target line at 10%</div>
+        </div>
+        <div class="chart-wrap"><canvas id="dem-mape-chart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- MAPE Trend + Top Errors -->
+    <div class="two-col">
+      <div class="card chart-card">
+        <div class="card-header">
+          <div class="card-title">MAPE Trend — Last 12 Months</div>
+          <div class="card-sub">improving trajectory</div>
+        </div>
+        <div class="chart-wrap"><canvas id="dem-trend-chart"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Top SKUs by Forecast Error</div>
+          <div class="card-sub">highest MAPE · last period</div>
+        </div>
+        <table class="data-table" id="dem-errors-table">
+          <thead><tr><th>SKU</th><th>Description</th><th>MAPE</th><th>Bias %</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /demand -->
+
+  <!-- ─── Orders Tab ───────────────────────────────────────────────────────── -->
+  <div id="tab-orders" class="tab-panel hidden">
+
+    <div class="tab-kpi-row">
+      <div class="kpi-card" id="ord-k1"><div class="kpi-label">Automation Rate</div><div class="kpi-val spinner-wrap"><span class="spinner sm"></span></div><div class="kpi-sub">of total PO volume</div></div>
+      <div class="kpi-card" id="ord-k2"><div class="kpi-label">Avg Cycle Time</div><div class="kpi-val spinner-wrap"><span class="spinner sm"></span></div><div class="kpi-sub">hours order-to-confirm</div></div>
+      <div class="kpi-card ord-alert" id="ord-k3"><div class="kpi-label">Open Exceptions</div><div class="kpi-val spinner-wrap"><span class="spinner sm"></span></div><div class="kpi-sub">requiring manual review</div></div>
+      <div class="kpi-card" id="ord-k4"><div class="kpi-label">On-Time Delivery</div><div class="kpi-val spinner-wrap"><span class="spinner sm"></span></div><div class="kpi-sub">supplier OTD</div></div>
+    </div>
+
+    <div class="two-col">
+      <!-- Order Volume Stacked Bar -->
+      <div class="card chart-card">
+        <div class="card-header">
+          <div class="card-title">Order Volume — Automated vs Manual</div>
+          <div class="card-sub">monthly POs · 12 months</div>
+        </div>
+        <div class="chart-wrap"><canvas id="ord-vol-chart"></canvas></div>
+      </div>
+
+      <!-- Exception Queue -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Exception Queue</div>
+          <div class="card-sub">47 open · $402K held</div>
+        </div>
+        <div class="exception-list" id="exception-list">
+          <div class="spinner-wrap"><span class="spinner sm"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Automation Trend + Supplier OTD -->
+    <div class="two-col">
+      <div class="card chart-card">
+        <div class="card-header">
+          <div class="card-title">Automation Rate Trend</div>
+          <div class="card-sub">12-month trajectory</div>
+        </div>
+        <div class="chart-wrap"><canvas id="ord-auto-chart"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Supplier On-Time Delivery</div>
+          <div class="card-sub">ranked by OTD %</div>
+        </div>
+        <table class="data-table" id="ord-supplier-table">
+          <thead><tr><th>Supplier</th><th>Country</th><th>OTD %</th><th>Open POs</th><th>Spend $M</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /orders -->
+
+  <!-- ─── AI Tab ───────────────────────────────────────────────────────────── -->
+  <div id="tab-ai" class="tab-panel hidden">
+    <div class="ai-panel">
+      <div class="ai-chat-body">
+        <div class="ai-chat-inner">
+
+          <div id="ai-starters">
+            <div class="ai-welcome">
+              <div class="ai-welcome-icon">
+                <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" width="48" height="48">
+                  <rect width="48" height="48" rx="12" fill="#1A0500"/>
+                  <path d="M24 8L8 17v8l16 9 16-9v-8L24 8z" fill="#FF3621"/>
+                  <path d="M8 25v8l16 9 16-9v-8l-16 9-16-9z" fill="#FF6B35" opacity="0.8"/>
+                </svg>
+              </div>
+              <div class="ai-welcome-title">Supply Chain AI <span>Intelligence</span></div>
+              <div class="ai-welcome-sub">
+                Natural language access to your IBP, inventory, demand, and order data.<br>
+                Powered by Databricks Genie &amp; LLM — grounded in your Delta Lake.
+              </div>
+              <div class="ai-caps">
+                <div class="ai-cap"><span>📊</span> IBP &amp; S&amp;OP</div>
+                <div class="ai-cap"><span>📦</span> Inventory</div>
+                <div class="ai-cap"><span>🔮</span> Demand AI</div>
+                <div class="ai-cap"><span>⚡</span> Orders</div>
+              </div>
+            </div>
+            <div class="ai-suggestions">
+              <button class="ai-suggestion" onclick="setAiQ(this)">What is causing our EMEA plan attainment gap?</button>
+              <button class="ai-suggestion" onclick="setAiQ(this)">Which SKUs are at stockout risk this week?</button>
+              <button class="ai-suggestion" onclick="setAiQ(this)">What is driving the forecast error on FG-55102?</button>
+              <button class="ai-suggestion" onclick="setAiQ(this)">If I resolve the Pacific Components exceptions, what happens to automation rate?</button>
+              <button class="ai-suggestion" onclick="setAiQ(this)">How much revenue is at risk from current inventory gaps?</button>
+              <button class="ai-suggestion" onclick="setAiQ(this)">What is the projected order automation rate next quarter?</button>
+            </div>
+          </div>
+
+          <div id="ai-thread" class="ai-thread hidden"></div>
+
+          <div id="ai-loading" class="hidden" style="display:flex;align-items:center;gap:10px;padding:16px 0;color:var(--text-muted);font-size:13px;">
+            <div class="spinner sm"></div>
+            <span>Analyzing your supply chain data…</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ai-input-area">
+        <div class="ai-input-inner">
+          <div class="ai-form">
+            <textarea class="ai-textarea" id="ai-input" rows="2"
+              placeholder="Ask about S&OP, inventory positions, demand forecasts, order automation…"></textarea>
+            <button class="ai-btn" id="ai-btn" onclick="submitAi()">Ask AI</button>
+          </div>
+          <div class="ai-hint">
+            Connected to <strong>supply_chain_catalog — Databricks Delta Lake</strong> · Cmd+Enter to submit
+          </div>
+        </div>
+      </div>
+    </div>
+  </div><!-- /ai -->
+
+</div><!-- /main-content -->
+
+<!-- ── Talk Track Modal ───────────────────────────────────────────────────── -->
+<div id="talk-overlay" class="talk-overlay hidden" onclick="closeTalkTrack()"></div>
+<div id="talk-modal" class="talk-modal hidden">
+  <div class="talk-modal-header">
+    <div class="talk-modal-title">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      60-Second Talk Track
+      <span class="talk-tab-badge" id="talk-tab-badge">—</span>
+    </div>
+    <button class="talk-modal-close" onclick="closeTalkTrack()">✕</button>
+  </div>
+  <div class="talk-modal-body" id="talk-modal-body"></div>
+</div>
+
+<!-- ── Actions Drawer ─────────────────────────────────────────────────────── -->
+<div id="agent-overlay" class="agent-overlay hidden" onclick="closeAgentPanel()"></div>
+<div id="agent-panel" class="agent-panel hidden">
+  <div class="agent-panel-header">
+    <div class="agent-panel-title">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 2C12 7.8 7.8 12 2 12C7.8 12 12 16.2 12 22C12 16.2 16.2 12 22 12C16.2 12 12 7.8 12 2Z"/>
+      </svg>
+      Actions Taken
+      <span class="agent-tab-badge" id="agent-tab-badge">IBP</span>
+    </div>
+    <button class="agent-panel-close" onclick="closeAgentPanel()">✕</button>
+  </div>
+  <div class="agent-panel-sub" id="agent-panel-sub">SAP S/4HANA integrated actions · approve to execute</div>
+  <div class="agent-actions-list" id="agent-actions-list"></div>
+</div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>

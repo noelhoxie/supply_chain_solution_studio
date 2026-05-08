@@ -1,0 +1,18 @@
+# Databricks Apps deployment config (not used by Railway)
+# Railway reads environment variables from the Railway dashboard instead.
+command:
+  - "sh"
+  - "-c"
+  - "gunicorn --bind 0.0.0.0:$DATABRICKS_APP_PORT --workers 2 --worker-class gthread --threads 4 --timeout 120 api:app"
+
+env:
+  - name: GENIE_SPACE_ID
+    value: ""
+  - name: LLM_ENDPOINT
+    value: "databricks-meta-llama-3-3-70b-instruct"
+  - name: DATABRICKS_TOKEN
+    value: ""
+  - name: DATABRICKS_HOST
+    value: ""
+  - name: SQL_WAREHOUSE_HTTP_PATH
+    value: ""
