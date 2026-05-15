@@ -6,13 +6,27 @@ command:
   - "gunicorn --bind 0.0.0.0:$DATABRICKS_APP_PORT --workers 2 --worker-class gthread --threads 4 --timeout 120 api:app"
 
 env:
+  # ── Genie / AI ──────────────────────────────────────────────────────────────
+  # Run supply_chain_bundle job first to seed data, then paste the printed
+  # GENIE_SPACE_ID here and redeploy.
   - name: GENIE_SPACE_ID
-    value: ""
+    value: "01f14ba20d4418d280e60f29772adfe6"
   - name: LLM_ENDPOINT
     value: "databricks-meta-llama-3-3-70b-instruct"
-  - name: DATABRICKS_TOKEN
-    value: ""
-  - name: DATABRICKS_HOST
-    value: ""
+  # ── Gold layer (supplychain_solutionstudio) ──────────────────────────────────
+  - name: SC_CATALOG
+    value: "demo_nah_catalog"
+  - name: SC_SCHEMA
+    value: "supplychain_solutionstudio"
   - name: SQL_WAREHOUSE_HTTP_PATH
     value: ""
+  - name: LAKEBASE_HOST
+    value: "ep-old-boat-d835d01n.database.us-east-2.cloud.databricks.com"
+  - name: LAKEBASE_PORT
+    value: "5432"
+  - name: LAKEBASE_DB
+    value: "databricks_postgres"
+  - name: LAKEBASE_USER
+    value: "27b1bcde-c47b-4e07-83e7-aa0e34f96ff8"
+  - name: LAKEBASE_ENDPOINT
+    value: "projects/supply-chain-solution-studio/branches/production/endpoints/primary"
