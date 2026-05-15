@@ -29,7 +29,9 @@ app.secret_key = os.getenv("SECRET_KEY", os.urandom(32))
 # ALLOWED_DOMAINS — comma-separated email domains e.g. "databricks.com,acme.com"
 #                   leave blank to allow any email domain
 APP_PASSWORD     = os.getenv("APP_PASSWORD", "")   # empty = no auth (Databricks handles it)
-COMPANY_NAME     = os.getenv("COMPANY_NAME", APP_PASSWORD)  # display name shown in app title
+# COMPANY_NAME: set explicitly, or falls back to APP_PASSWORD so the
+# password itself doubles as the company display name (e.g. APP_PASSWORD=Ernest Packaging)
+COMPANY_NAME     = os.getenv("COMPANY_NAME") or APP_PASSWORD
 _raw_domains     = os.getenv("ALLOWED_DOMAINS", "")
 ALLOWED_DOMAINS  = {d.strip().lower() for d in _raw_domains.split(",") if d.strip()}
 
@@ -224,7 +226,7 @@ def login():
             session["authenticated"] = True
             session["email"] = email
             session["company_name"] = COMPANY_NAME
-            return redirect("/")
+            return redirect("/portal")
         elif not domain_ok:
             error = f"Email domain @{domain} is not authorised for this application."
         else:
@@ -241,12 +243,47 @@ def logout():
 def health():
     return jsonify({"status": "ok"})
 
+@app.route("/portal")
+@login_required
+def portal():
+    return send_from_directory("static", "portal.html")
+
 @app.route("/api/config")
 @login_required
 def config():
+    apps = [
+        {
+            "name":     os.getenv("APP_1_NAME", "Supply Chain Intelligence"),
+            "tagline":  os.getenv("APP_1_TAGLINE", "IBP · Inventory · Demand · Orders"),
+            "desc":     os.getenv("APP_1_DESC",  "End-to-end supply chain visibility — integrated business planning, inventory optimisation, AI demand forecasting, and order automation in one platform."),
+            "url":      os.getenv("APP_1_URL",   "/"),
+            "features": os.getenv("APP_1_FEATURES", "Integrated Business Planning,Inventory & Logistics,Demand Forecasting AI,Order Automation").split(","),
+            "badge":    os.getenv("APP_1_BADGE", "Supply Chain"),
+            "color":    os.getenv("APP_1_COLOR", "#1B6FEB"),
+        },
+        {
+            "name":     os.getenv("APP_2_NAME", "SKU Rationalization"),
+            "tagline":  os.getenv("APP_2_TAGLINE", "Cluster · Score · Retire · Commit"),
+            "desc":     os.getenv("APP_2_DESC",  "Identify and retire near-duplicate SKUs in SAP. Four-stage Databricks pipeline with human-in-the-loop review and SAP change-request output."),
+            "url":      os.getenv("APP_2_URL",   ""),
+            "features": os.getenv("APP_2_FEATURES", "Dimensional Clustering,Confidence Scoring,Match Rules Engine,SAP Change Requests").split(","),
+            "badge":    os.getenv("APP_2_BADGE", "Manufacturing"),
+            "color":    os.getenv("APP_2_COLOR", "#10b981"),
+        },
+        {
+            "name":     os.getenv("APP_3_NAME", "Coming Soon"),
+            "tagline":  os.getenv("APP_3_TAGLINE", ""),
+            "desc":     os.getenv("APP_3_DESC",  "A third Databricks-powered application will appear here. Set APP_3_NAME, APP_3_URL, and APP_3_DESC in your environment variables."),
+            "url":      os.getenv("APP_3_URL",   ""),
+            "features": os.getenv("APP_3_FEATURES", "").split(",") if os.getenv("APP_3_FEATURES") else [],
+            "badge":    os.getenv("APP_3_BADGE", ""),
+            "color":    os.getenv("APP_3_COLOR", "#8b5cf6"),
+        },
+    ]
     return jsonify({
         "company_name": session.get("company_name", COMPANY_NAME),
         "email":        session.get("email", ""),
+        "apps":         apps,
     })
 
 @app.route("/api/contact", methods=["POST"])
