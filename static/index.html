@@ -18,7 +18,7 @@
       <path d="M24 8L8 17v8l16 9 16-9v-8L24 8z" fill="#FF3621"/>
       <path d="M8 25v8l16 9 16-9v-8l-16 9-16-9z" fill="#FF6B35" opacity="0.8"/>
     </svg>
-    <span class="nav-brand-name">Supply Chain Intelligence</span>
+    <span class="nav-brand-name" id="nav-brand-name">Supply Chain Intelligence</span>
     <span class="nav-brand-sub">Powered by Databricks</span>
   </div>
 
@@ -29,6 +29,7 @@
   <button class="nav-tab"        data-tab="ai"         onclick="switchTab('ai')">
     Ask AI <span class="ai-pip"></span>
   </button>
+  <button class="nav-tab"        data-tab="contact"    onclick="switchTab('contact')">Contact Us</button>
 
   <!-- Page Timer -->
   <div class="page-timer-wrap" id="page-timer-wrap">
@@ -373,7 +374,88 @@
     </div>
   </div><!-- /ai -->
 
+  <!-- ─── Contact Tab ─────────────────────────────────────────────────────── -->
+  <div id="tab-contact" class="tab-panel hidden">
+    <div style="max-width:640px;margin:0 auto;padding:16px 0 48px;">
+      <div class="card" style="padding:32px 36px;">
+        <div class="card-header" style="margin-bottom:24px;">
+          <div>
+            <div class="card-title">Get in Touch</div>
+            <div class="card-sub">Tell us about your use case and we'll follow up with next steps.</div>
+          </div>
+        </div>
+
+        <div id="contact-success" style="display:none;padding:16px 20px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.25);border-radius:10px;color:#10b981;font-size:14px;margin-bottom:24px;">
+          Thanks! Your message has been received. We'll be in touch shortly.
+        </div>
+
+        <form id="contact-form" onsubmit="submitContact(event)">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+            <div>
+              <label class="form-label">Full Name</label>
+              <input id="cf-name" class="form-input" type="text" placeholder="Jane Smith" required/>
+            </div>
+            <div>
+              <label class="form-label">Company</label>
+              <input id="cf-company" class="form-input" type="text" placeholder="Acme Corp" required/>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+            <div>
+              <label class="form-label">Work Email</label>
+              <input id="cf-email" class="form-input" type="email" placeholder="you@company.com" required/>
+            </div>
+            <div>
+              <label class="form-label">Job Title / Role</label>
+              <input id="cf-role" class="form-input" type="text" placeholder="VP Supply Chain"/>
+            </div>
+          </div>
+          <div style="margin-bottom:16px;">
+            <label class="form-label">Primary Area of Interest</label>
+            <select id="cf-interest" class="form-input">
+              <option value="">Select an area…</option>
+              <option value="Integrated Business Planning">Integrated Business Planning (IBP / S&amp;OP)</option>
+              <option value="Inventory & Logistics">Inventory &amp; Logistics Optimization</option>
+              <option value="Demand Forecasting">Demand Forecasting &amp; AI</option>
+              <option value="Order Processing Automation">Order Processing Automation</option>
+              <option value="Full Platform">Full Supply Chain Platform</option>
+            </select>
+          </div>
+          <div style="margin-bottom:24px;">
+            <label class="form-label">Questions or Comments</label>
+            <textarea id="cf-message" class="form-input" rows="4"
+              placeholder="Tell us about your current challenges, data environment, or what you'd like to explore…"
+              style="resize:vertical;min-height:90px;font-family:inherit;"></textarea>
+          </div>
+          <div style="display:flex;gap:10px;">
+            <button class="form-submit" type="submit" id="contact-submit-btn">Send Message</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Databricks context -->
+      <div style="margin-top:20px;padding:20px 24px;background:rgba(27,111,235,0.07);border:1px solid rgba(27,111,235,0.18);border-radius:12px;">
+        <div style="font-size:12px;font-weight:700;color:var(--accent-blue);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;">Built on Databricks</div>
+        <p style="font-size:13px;color:var(--text-secondary);line-height:1.6;margin:0;">
+          This platform runs on the Databricks Data Intelligence Platform — Delta Lake for unified data,
+          Databricks SQL for real-time analytics, Genie for natural language queries, and Lakebase
+          for operational writes. All your supply chain data in one governed lakehouse.
+        </p>
+      </div>
+    </div>
+  </div><!-- /contact -->
+
 </div><!-- /main-content -->
+
+<!-- ── Powered by Databricks footer ──────────────────────────────────────── -->
+<div style="margin-left:0;padding:18px 32px;border-top:1px solid var(--border-1);display:flex;align-items:center;justify-content:center;gap:10px;background:var(--bg-main);">
+  <svg width="16" height="16" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect width="48" height="48" rx="10" fill="#1A0500"/>
+    <path d="M24 8L8 17v8l16 9 16-9v-8L24 8z" fill="#FF3621"/>
+    <path d="M8 25v8l16 9 16-9v-8l-16 9-16-9z" fill="#FF6B35" opacity="0.8"/>
+  </svg>
+  <span style="font-size:12px;color:var(--text-muted);">Powered by <strong style="color:var(--text-secondary);">Databricks</strong> — Delta Lake · SQL Warehouse · Genie AI · Lakebase</span>
+</div>
 
 <!-- ── Talk Track Modal ───────────────────────────────────────────────────── -->
 <div id="talk-overlay" class="talk-overlay hidden" onclick="closeTalkTrack()"></div>

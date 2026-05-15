@@ -324,8 +324,25 @@ function _dn(text) {
   return `<div class="drill-note">${text}</div>`;
 }
 
+// ── App Config (company name / branding) ──────────────────────────────────────
+async function loadAppConfig() {
+  try {
+    const d = await (await fetch('/api/config')).json();
+    if (d.company_name) {
+      document.getElementById('nav-brand-name').textContent = d.company_name + ' — Supply Chain';
+      document.title = d.company_name + ' — Supply Chain Intelligence';
+    }
+    // Pre-fill contact form if visible
+    const cfEmail   = document.getElementById('cf-email');
+    const cfCompany = document.getElementById('cf-company');
+    if (cfEmail   && !cfEmail.value   && d.email)        cfEmail.value   = d.email;
+    if (cfCompany && !cfCompany.value && d.company_name) cfCompany.value = d.company_name;
+  } catch (_) {}
+}
+
 // ── Initialise ────────────────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
+  loadAppConfig();
   switchTab('ibp');
   fetchKpis();
   setInterval(fetchKpis, 30000);
@@ -340,6 +357,43 @@ document.addEventListener('DOMContentLoaded', () => {
     e.currentTarget.blur();
   });
 });
+
+// ── Contact Form ──────────────────────────────────────────────────────────────
+async function submitContact(e) {
+  e.preventDefault();
+  const btn = document.getElementById('contact-submit-btn');
+  btn.disabled = true;
+  btn.textContent = 'Sending…';
+
+  const payload = {
+    name:     document.getElementById('cf-name').value.trim(),
+    company:  document.getElementById('cf-company').value.trim(),
+    email:    document.getElementById('cf-email').value.trim(),
+    role:     document.getElementById('cf-role').value.trim(),
+    interest: document.getElementById('cf-interest').value,
+    message:  document.getElementById('cf-message').value.trim(),
+  };
+
+  try {
+    const r = await fetch('/api/contact', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (r.ok) {
+      document.getElementById('contact-form').style.display = 'none';
+      document.getElementById('contact-success').style.display = 'block';
+    } else {
+      btn.disabled = false;
+      btn.textContent = 'Send Message';
+      alert('Something went wrong. Please try again.');
+    }
+  } catch (_) {
+    btn.disabled = false;
+    btn.textContent = 'Send Message';
+    alert('Network error. Please try again.');
+  }
+}
 
 // ── Page Timer ────────────────────────────────────────────────────────────────
 function _startTimer() {
@@ -391,6 +445,7 @@ function switchTab(tab) {
   if (tab === 'inventory' && !_invHealthChart)  fetchInventory();
   if (tab === 'demand'    && !_demFaChart)      fetchDemand();
   if (tab === 'orders'    && !_ordVolChart)     fetchOrders();
+  if (tab === 'contact')                        loadAppConfig(); // refresh pre-fill
 
   // Refresh open panels
   const ap = document.getElementById('agent-panel');

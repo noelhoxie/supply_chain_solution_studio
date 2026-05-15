@@ -29,6 +29,7 @@ app.secret_key = os.getenv("SECRET_KEY", os.urandom(32))
 # ALLOWED_DOMAINS — comma-separated email domains e.g. "databricks.com,acme.com"
 #                   leave blank to allow any email domain
 APP_PASSWORD     = os.getenv("APP_PASSWORD", "")   # empty = no auth (Databricks handles it)
+COMPANY_NAME     = os.getenv("COMPANY_NAME", APP_PASSWORD)  # display name shown in app title
 _raw_domains     = os.getenv("ALLOWED_DOMAINS", "")
 ALLOWED_DOMAINS  = {d.strip().lower() for d in _raw_domains.split(",") if d.strip()}
 
@@ -181,10 +182,22 @@ def _ensure_page_log_table():
                         recorded_at   TIMESTAMPTZ DEFAULT NOW()
                     )
                 """)
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS contact_submissions (
+                        id           SERIAL PRIMARY KEY,
+                        name         TEXT,
+                        company      TEXT,
+                        email        TEXT,
+                        role         TEXT,
+                        interest     TEXT,
+                        message      TEXT,
+                        submitted_at TIMESTAMPTZ DEFAULT NOW()
+                    )
+                """)
             conn.commit()
-        print("[Lakebase] page_time_log table ready")
+        print("[Lakebase] tables ready")
     except Exception as e:
-        print(f"[Lakebase] Could not create page_time_log table: {e}")
+        print(f"[Lakebase] Could not create tables: {e}")
 
 _ensure_page_log_table()
 
@@ -210,6 +223,7 @@ def login():
         if password == APP_PASSWORD and "@" in email and domain_ok:
             session["authenticated"] = True
             session["email"] = email
+            session["company_name"] = COMPANY_NAME
             return redirect("/")
         elif not domain_ok:
             error = f"Email domain @{domain} is not authorised for this application."
@@ -226,6 +240,45 @@ def logout():
 @app.route("/health")
 def health():
     return jsonify({"status": "ok"})
+
+@app.route("/api/config")
+@login_required
+def config():
+    return jsonify({
+        "company_name": session.get("company_name", COMPANY_NAME),
+        "email":        session.get("email", ""),
+    })
+
+@app.route("/api/contact", methods=["POST"])
+@login_required
+def contact():
+    data    = request.get_json(silent=True) or {}
+    name    = str(data.get("name",     ""))[:120]
+    company = str(data.get("company",  ""))[:120]
+    email   = str(data.get("email",    session.get("email", "")))[:120]
+    role    = str(data.get("role",     ""))[:120]
+    interest= str(data.get("interest", ""))[:120]
+    message = str(data.get("message",  ""))[:1000]
+
+    if not _LAKEBASE_OK:
+        print(f"[Contact] (no DB) name={name} company={company} email={email} role={role} interest={interest}")
+        return jsonify({"status": "ok", "stored": False})
+
+    try:
+        with _db_connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """INSERT INTO contact_submissions
+                       (name, company, email, role, interest, message)
+                       VALUES (%s, %s, %s, %s, %s, %s)""",
+                    (name, company, email, role, interest, message),
+                )
+            conn.commit()
+        print(f"[Contact] saved name={name} email={email}")
+        return jsonify({"status": "ok", "stored": True})
+    except Exception as e:
+        print(f"[Contact] DB error: {e}")
+        return jsonify({"status": "error", "message": str(e)}), 500
 
 # ── Static Routes ───────────────────────────────────────────────────────────────
 
