@@ -181,8 +181,14 @@ def _ensure_page_log_table():
                         username      TEXT,
                         page          TEXT,
                         seconds_spent INTEGER,
+                        app_name      TEXT,
                         recorded_at   TIMESTAMPTZ DEFAULT NOW()
                     )
+                """)
+                # Migrate existing table — add app_name if not present
+                cur.execute("""
+                    ALTER TABLE page_time_log
+                    ADD COLUMN IF NOT EXISTS app_name TEXT
                 """)
                 cur.execute("""
                     CREATE TABLE IF NOT EXISTS contact_submissions (
@@ -1153,8 +1159,8 @@ def log_page_time():
         with _db_connect() as conn:
             with conn.cursor() as cur:
                 cur.execute(
-                    "INSERT INTO page_time_log (username, page, seconds_spent) VALUES (%s, %s, %s)",
-                    (user, page, seconds),
+                    "INSERT INTO page_time_log (username, page, seconds_spent, app_name) VALUES (%s, %s, %s, %s)",
+                    (user, page, seconds, "Supply Chain Intelligence"),
                 )
             conn.commit()
         return jsonify({"status": "ok"})
